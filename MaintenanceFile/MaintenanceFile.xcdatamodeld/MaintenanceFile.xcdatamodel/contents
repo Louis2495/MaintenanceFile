@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" minimumToolsVersion="Automatic" sourceLanguage="Swift" userDefinedModelVersionIdentifier="">
+    <entity name="Record" representedClassName="NSManagedObject" isAbstract="YES" syncable="YES">
+        <attribute name="uuid" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="payload" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
+        <relationship name="references" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Record" inverseName="referencedBy" inverseEntity="Record"/>
+        <relationship name="referencedBy" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Record" inverseName="references" inverseEntity="Record"/>
+        <relationship name="property" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="Property" inverseName="ownedRecords" inverseEntity="Property"/>
+    </entity>
+    <entity name="Property" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES">
+        <relationship name="ownedRecords" optional="YES" toMany="YES" deletionRule="Nullify" destinationEntity="Record" inverseName="property" inverseEntity="Record"/>
+    </entity>
+    <entity name="Room" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Asset" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="AssetCategory" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="AssetSpecification" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="PurchaseRecord" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Warranty" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="WarrantyClaim" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="MaintenanceRecord" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="MaintenanceSchedule" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Reminder" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Repair" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Contractor" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Expense" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Document" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Photograph" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="HomeImprovement" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="SafetyRecord" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="InventoryItem" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="CustomField" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="CustomFieldValue" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="CustomCategory" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Tag" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="Note" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+    <entity name="PropertyHistoryEvent" representedClassName="NSManagedObject" parentEntity="Record" syncable="YES"/>
+</model>
