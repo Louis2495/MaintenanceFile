@@ -16,6 +16,7 @@ struct Editor: View {
     @State private var importing = false
     @State private var camera = false
     @State private var loading = false
+    @State private var showLinks = false
     @State private var customName = ""
     @State private var error: String?
 
@@ -34,46 +35,54 @@ struct Editor: View {
     var body: some View {
         NavigationStack {
             Form {
+                if Kind.attachable.contains(entry.kind), entry.file == nil { mediaSection }
                 Section("Basics") {
                     TextField("Name", text: $entry.title)
-                    TextField("Category", text: $entry.category)
-                    if !categoryChoices.isEmpty {
-                        Menu("Suggested categories") {
-                            ForEach(categoryChoices, id: \.self) { name in Button(name) { entry.category = name } }
+                    HStack {
+                        TextField("Category", text: $entry.category)
+                        if !categoryChoices.isEmpty {
+                            Menu {
+                                ForEach(categoryChoices, id: \.self) { name in Button(name) { entry.category = name } }
+                            } label: {
+                                Image(systemName: "list.bullet.circle")
+                            }
+                            .accessibilityLabel("Suggested categories")
                         }
                     }
-                    TextField("Tags, separated by commas", text: $entry.tags)
-                    TextField("Description and notes", text: $entry.notes, axis: .vertical).lineLimit(3...10)
-                }
-                if entry.kind != .property {
-                    Section("Relationships") {
-                        if ![.room, .category, .assetCategory, .customField, .contractor].contains(entry.kind) {
-                            link("Room", kinds: [.room])
+                    if entry.kind == .asset, let types = Kind.assetTypes[entry.category] {
+                        Menu("Suggested equipment types") {
+                            ForEach(types, id: \.self) { type in Button(type) { entry["Asset type"] = type } }
                         }
-                        if ![.asset, .inventory, .room, .contractor, .category, .assetCategory, .customField].contains(entry.kind) {
-                            link("Asset", kinds: [.asset, .inventory])
-                        }
-                        if [.maintenance, .repair, .improvement, .asset, .purchase].contains(entry.kind) { link("Contractor", kinds: [.contractor]) }
-                        if entry.kind == .claim { link("Warranty", kinds: [.warranty]) }
-                        if entry.kind == .expense { link("Cost source", kinds: [.asset, .inventory, .purchase, .maintenance, .repair, .improvement]) }
-                        if Kind.attachable.contains(entry.kind) || entry.kind == .note { link("Parent", kinds: Kind.sections.filter { !Kind.attachable.contains($0) && $0 != .history } + [.property]) }
                     }
+                    ForEach(basicFields) { field in fieldControl(field) }
+                    TextField("Notes", text: $entry.notes, axis: .vertical).lineLimit(2...6)
                 }
-                if !entry.kind.fields.isEmpty {
-                    Section("Details") {
-                        if entry.kind == .asset, let types = Kind.assetTypes[entry.category] {
-                            Menu("Suggested asset types") {
-                                ForEach(types, id: \.self) { type in Button(type) { entry["Asset type"] = type } }
+                if !otherFields.isEmpty {
+                    Section {
+                        DisclosureGroup("More details") {
+                            ForEach(otherFields) { field in fieldControl(field) }
+                            if [.asset, .inventory].contains(entry.kind) {
+                                Text("Lifespan is a planning estimate. Record the source of your estimate.")
+                                    .font(.footnote).foregroundStyle(.secondary)
                             }
                         }
-                        ForEach(entry.kind.fields.filter { $0.name != "Original filename" }) { field in fieldControl(field) }
-                        if [.asset, .inventory].contains(entry.kind) {
-                            Text("Lifespan is a planning estimate. Use manufacturer or professional guidance and record your source.").font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                if !linkOptions.isEmpty {
+                    Section {
+                        DisclosureGroup("Linked records", isExpanded: $showLinks) {
+                            ForEach(linkOptions, id: \.role) { option in
+                                link(option.role, choices: option.choices)
+                            }
                         }
                     }
                 }
-                if Kind.attachable.contains(entry.kind), entry.file == nil { mediaSection }
-                customSection
+                Section {
+                    DisclosureGroup("Tags and custom fields") {
+                        TextField("Tags, separated by commas", text: $entry.tags)
+                        customFields
+                    }
+                }
             }
             .navigationTitle(store.entry(entry.id) == nil ? "New record" : "Edit record")
             .navigationBarTitleDisplayMode(.inline)
@@ -82,6 +91,9 @@ struct Editor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save).disabled(loading || entry.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
+            }
+            .onAppear {
+                showLinks = entry.links.keys.contains { $0 != "Property" }
             }
             .interactiveDismissDisabled()
             .alert("Couldn’t save or import", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -162,10 +174,65 @@ struct Editor: View {
         if entry.title.isEmpty { entry.title = (name as NSString).deletingPathExtension }
     }
 
-    private func link(_ role: String, kinds: [Kind]) -> some View {
+    private var basicFields: [Kind.Field] {
+        let names: Set<String>
+        switch entry.kind {
+        case .property: names = ["Street address", "City", "State"]
+        case .asset, .inventory: names = ["Asset type", "Brand", "Model"]
+        case .schedule, .reminder, .safety: names = ["Next due", "Interval days"]
+        case .maintenance: names = ["Date performed", "Next due", "Total"]
+        case .warranty: names = ["Start date", "Expiration date", "Provider"]
+        case .expense: names = ["Expense date", "Amount", "Tax"]
+        case .repair: names = ["Status", "Appointment"]
+        case .purchase: names = ["Purchase date", "Purchase price"]
+        case .improvement: names = ["Status", "Completion date", "Total"]
+        case .contractor: names = ["Contact name", "Phone", "Email"]
+        case .claim: names = ["Claim date", "Claim number", "Status"]
+        case .category, .assetCategory, .customField: return entry.kind.fields
+        default: names = []
+        }
+        return entry.kind.fields.filter { names.contains($0.name) }
+    }
+
+    private var otherFields: [Kind.Field] {
+        let names = Set(basicFields.map(\.name))
+        return entry.kind.fields.filter { $0.name != "Original filename" && !names.contains($0.name) }
+    }
+
+    private struct LinkOption {
+        let role: String
+        let choices: [Entry]
+    }
+
+    private var linkOptions: [LinkOption] {
+        let kind = entry.kind
+        guard kind != .property else { return [] }
+        var roles: [(String, [Kind])] = []
+        if ![.room, .category, .assetCategory, .customField, .contractor].contains(kind) {
+            roles.append(("Room", [.room]))
+        }
+        if ![.asset, .inventory, .room, .contractor, .category, .assetCategory, .customField].contains(kind) {
+            roles.append(("Asset", [.asset, .inventory]))
+        }
+        if [.maintenance, .repair, .improvement, .asset, .purchase].contains(kind) {
+            roles.append(("Contractor", [.contractor]))
+        }
+        if kind == .claim { roles.append(("Warranty", [.warranty])) }
+        if kind == .expense { roles.append(("Cost source", [.asset, .inventory, .purchase, .maintenance, .repair, .improvement])) }
+        if Kind.attachable.contains(kind) || kind == .note {
+            let targets = Kind.sections.filter { !Kind.attachable.contains($0) && $0 != .history }
+            roles.append(("Parent", targets + [.property]))
+        }
+        return roles.compactMap { role, kinds in
+            let choices = sameProperty.filter { kinds.contains($0.kind) }
+            return choices.isEmpty ? nil : LinkOption(role: role, choices: choices)
+        }
+    }
+
+    private func link(_ role: String, choices: [Entry]) -> some View {
         Picker(role, selection: Binding<UUID?>(get: { entry.links[role] }, set: { entry.links[role] = $0 })) {
             Text("None").tag(UUID?.none)
-            ForEach(sameProperty.filter { kinds.contains($0.kind) }) { item in Text(item.title).tag(Optional(item.id)) }
+            ForEach(choices) { item in Text(item.title).tag(Optional(item.id)) }
         }
     }
 
@@ -174,9 +241,16 @@ struct Editor: View {
         let binding = Binding(get: { entry[name] }, set: { entry[name] = $0 })
         switch field.input {
         case .date:
-            Toggle(field.name, isOn: Binding(get: { entry.date(name) != nil }, set: { entry.setDate($0 ? Date() : nil, name) }))
             if entry.date(name) != nil {
                 DatePicker(field.name, selection: Binding(get: { entry.date(name) ?? Date() }, set: { entry.setDate($0, name) }), displayedComponents: .date)
+                Button("Clear " + field.name.lowercased()) { entry.setDate(nil, name) }
+                    .font(.footnote)
+            } else {
+                Button {
+                    entry.setDate(Date(), name)
+                } label: {
+                    Label("Set " + field.name.lowercased(), systemImage: "calendar.badge.plus")
+                }
             }
         case .choice(let choices):
             Picker(field.name, selection: binding) {
@@ -192,37 +266,35 @@ struct Editor: View {
         }
     }
 
-    private var customSection: some View {
-        Section("Custom fields") {
-            let definitions = sameProperty.filter { $0.kind == .customField && ($0["Asset type"].isEmpty || $0["Asset type"] == entry["Asset type"]) }
-            ForEach(definitions) { definition in
-                let key = "Custom: " + definition.title
-                let options = definition["Choices"].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-                if definition["Input"] == "Multi-select" {
-                    DisclosureGroup(definition.title) {
-                        ForEach(Array(Set(options)).sorted(), id: \.self) { option in
-                            Toggle(option, isOn: Binding(get: { entry[key].components(separatedBy: ", ").contains(option) }, set: { selected in
-                                var values = Set(entry[key].components(separatedBy: ", ").filter { !$0.isEmpty })
-                                if selected { values.insert(option) } else { values.remove(option) }
-                                entry[key] = values.sorted().joined(separator: ", ")
-                            }))
-                        }
+    @ViewBuilder private var customFields: some View {
+        let definitions = sameProperty.filter { $0.kind == .customField && ($0["Asset type"].isEmpty || $0["Asset type"] == entry["Asset type"]) }
+        ForEach(definitions) { definition in
+            let key = "Custom: " + definition.title
+            let options = definition["Choices"].split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            if definition["Input"] == "Multi-select" {
+                DisclosureGroup(definition.title) {
+                    ForEach(Array(Set(options)).sorted(), id: \.self) { option in
+                        Toggle(option, isOn: Binding(get: { entry[key].components(separatedBy: ", ").contains(option) }, set: { selected in
+                            var values = Set(entry[key].components(separatedBy: ", ").filter { !$0.isEmpty })
+                            if selected { values.insert(option) } else { values.remove(option) }
+                            entry[key] = values.sorted().joined(separator: ", ")
+                        }))
                     }
-                } else {
-                    let input: Kind.Field.Input = customInput(definition["Input"], options: Array(Set(options)).sorted())
-                    fieldControl(.init(definition.title, input), key: key)
                 }
+            } else {
+                let input: Kind.Field.Input = customInput(definition["Input"], options: Array(Set(options)).sorted())
+                fieldControl(.init(definition.title, input), key: key)
             }
-            let keys = entry.fields.keys.filter { $0.hasPrefix("Custom: ") && !definitions.map { "Custom: " + $0.title }.contains($0) }.sorted()
-            ForEach(keys, id: \.self) { key in fieldControl(.init(String(key.dropFirst(8))), key: key) }
-            HStack {
-                TextField("New field name", text: $customName)
-                Button("Add") {
-                    let key = "Custom: " + customName.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if entry.fields[key] == nil { entry.fields[key] = "" }
-                    customName = ""
-                }.buttonStyle(.borderless).disabled(customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
+        }
+        let keys = entry.fields.keys.filter { $0.hasPrefix("Custom: ") && !definitions.map { "Custom: " + $0.title }.contains($0) }.sorted()
+        ForEach(keys, id: \.self) { key in fieldControl(.init(String(key.dropFirst(8))), key: key) }
+        HStack {
+            TextField("New field name", text: $customName)
+            Button("Add") {
+                let key = "Custom: " + customName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if entry.fields[key] == nil { entry.fields[key] = "" }
+                customName = ""
+            }.buttonStyle(.borderless).disabled(customName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
 

@@ -42,6 +42,7 @@ struct SearchView: View {
             if dateFilter, Calendar.current.startOfDay(for: entry.spendingDate) < Calendar.current.startOfDay(for: since)
                 || Calendar.current.startOfDay(for: entry.spendingDate) > Calendar.current.startOfDay(for: until) { return false }
             let terms = query.split(whereSeparator: \.isWhitespace)
+            if terms.isEmpty, kind == nil, entry.kind == .history { return false }
             let fields = [entry.title, entry.notes, entry.category, entry.tags, entry.kind.label] + Array(entry.fields.values)
             return terms.allSatisfy { term in fields.contains { $0.localizedCaseInsensitiveContains(String(term)) } }
         }

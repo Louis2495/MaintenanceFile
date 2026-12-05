@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import ImageIO
 import UserNotifications
 
 @main
@@ -69,7 +70,19 @@ struct RootView: View {
                     NavigationLink {
                         SectionsView(property: item.id, kinds: Kind.sections, title: item.title)
                     } label: {
-                        Label(item.title, systemImage: "house")
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(item.title).font(.headline)
+                                if item.id == property?.id {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(Color.accentColor)
+                                        .accessibilityLabel("Selected property")
+                                }
+                            }
+                            if !item["Street address"].isEmpty {
+                                Text(item["Street address"]).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }.padding(.vertical, 5)
                     }
                     .swipeActions {
                         Button("Select") { selected = item.id.uuidString; tab = 0 }.tint(.teal)
@@ -97,7 +110,7 @@ struct RootView: View {
             Dashboard(property: property, properties: properties, select: { selected = $0.uuidString })
         } else {
             VStack(spacing: 16) {
-                EmptyViewCard(title: "A record for every home", message: "Keep maintenance, warranties, and documents together, even offline.", icon: "house")
+                EmptyViewCard(title: "Start with a property", message: "Give it a name, then add equipment, jobs, and documents as you need them.", icon: "house.fill")
                 Button("Add a property") { draft = Entry(kind: .property) }.buttonStyle(.borderedProminent)
             }
             .navigationTitle("MaintenanceFile")
@@ -112,7 +125,12 @@ struct EmptyViewCard: View {
     let icon: String
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: icon).font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
+            Image(systemName: icon)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 56, height: 56)
+                .background(Color.accentColor.opacity(0.13), in: RoundedRectangle(cornerRadius: 18))
+                .accessibilityHidden(true)
             Text(title).font(.headline)
             Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }.frame(maxWidth: .infinity).padding(24)
@@ -138,50 +156,150 @@ struct Dashboard: View {
         }.sorted { ($0.due ?? $0.replacementDate ?? .distantFuture) < ($1.due ?? $1.replacementDate ?? .distantFuture) }
     }
 
+    private var recent: [Entry] {
+        scoped.filter { [.expense, .maintenance, .repair, .document].contains($0.kind) }
+    }
+
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let photo = scoped.first(where: { $0.kind == .photo && $0.links["Parent"] == property.id }),
-                       let path = photo.file, let image = UIImage(contentsOfFile: store.media.appendingPathComponent(path).path) {
-                        Image(uiImage: image).resizable().scaledToFill().frame(height: 145).clipped()
-                    } else {
-                        Image(systemName: "house.lodge").font(.system(size: 36, weight: .light)).accessibilityHidden(true)
-                    }
-                    Text(property.title).font(.largeTitle.bold())
-                    if !property["Street address"].isEmpty { Text(property["Street address"]) }
-                    MoneyText(value: Entry.spending(scoped).reduce(0) { $0 + $1.cost }, title: "Recorded spending")
-                }.foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                    .listRowInsets(EdgeInsets()).listRowBackground(Color(red: 0.071, green: 0.373, blue: 0.345))
+                hero
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
             }
-            Section("Quick add") {
-                Menu {
-                    ForEach([Kind.asset, .maintenance, .repair, .expense, .photo, .document, .reminder, .contractor, .property]) { kind in
-                        Button(kind.label) {
-                            var item = Entry(kind: kind)
-                            if kind != .property { item.links["Property"] = property.id }
-                            if Kind.attachable.contains(kind) { item.links["Parent"] = property.id }
-                            draft = item
+            Section("Quick actions") {
+                Button { add(.asset) } label: {
+                    HomeRow(title: "Add equipment", icon: "plus", color: .teal)
+                }
+                Button { add(.maintenance) } label: {
+                    HomeRow(title: "Log maintenance", icon: "wrench", color: .indigo)
+                }
+                NavigationLink {
+                    SectionsView(property: property.id, kinds: Kind.sections, title: property.title)
+                } label: {
+                    HomeRow(title: "Browse property records", icon: "folder", color: .accentColor)
+                }
+            }
+            ForEach(order == "Recent,Attention" ? ["Recent", "Attention"] : ["Attention", "Recent"], id: \.self) { section in
+                if section == "Attention" {
+                    Section("Needs attention") {
+                        if attention.isEmpty {
+                            Label("Nothing due soon", systemImage: "checkmark.circle")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(Array(attention.prefix(5))) { entry in RecordLink(entry: entry) }
+                        if attention.count > 5 {
+                            NavigationLink("See all \(attention.count) items") {
+                                List(attention) { RecordLink(entry: $0) }
+                                    .navigationTitle("Needs attention")
+                            }
                         }
                     }
-                } label: { Label("Add a record", systemImage: "plus.circle.fill") }
-                NavigationLink("Property records") { SectionsView(property: property.id, kinds: Kind.sections, title: property.title) }
-            }
-            ForEach(order.split(separator: ",").map(String.init), id: \.self) { section in
-                Section(section) {
-                    let items = section == "Attention" ? attention : scoped.filter { [.expense, .maintenance, .repair, .document].contains($0.kind) }
-                    if items.isEmpty { Text(section == "Attention" ? "Nothing due soon." : "No recent activity.").foregroundStyle(.secondary) }
-                    ForEach(Array(items.prefix(6))) { entry in RecordLink(entry: entry) }
+                } else if !recent.isEmpty {
+                    Section("Recent records") {
+                        ForEach(Array(recent.prefix(4))) { entry in RecordLink(entry: entry) }
+                    }
                 }
             }
         }
-        .navigationTitle("MaintenanceFile")
+        .navigationTitle("Home")
         .toolbar {
-            Menu {
-                ForEach(properties) { item in Button(item.title) { select(item.id) } }
-            } label: { Label("Switch property", systemImage: "arrow.left.arrow.right") }
+            if properties.count > 1 {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Menu {
+                        ForEach(properties) { item in
+                            Button { select(item.id) } label: {
+                                if item.id == property.id { Label(item.title, systemImage: "checkmark") }
+                                else { Text(item.title) }
+                            }
+                        }
+                    } label: { Label("Switch property", systemImage: "arrow.left.arrow.right") }
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Equipment") { add(.asset) }
+                    Button("Maintenance record") { add(.maintenance) }
+                    Button("Repair") { add(.repair) }
+                    Button("Expense") { add(.expense) }
+                    Button("Photo") { add(.photo) }
+                    Button("Document") { add(.document) }
+                    Button("Reminder") { add(.reminder) }
+                    Button("Contractor") { add(.contractor) }
+                    Button("Property") { add(.property) }
+                } label: { Label("Add record", systemImage: "plus.circle") }
+            }
         }
         .sheet(item: $draft) { Editor(entry: $0) }
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let image = propertyThumbnail {
+                Color.clear
+                    .frame(height: 140)
+                    .overlay { Image(uiImage: image).resizable().scaledToFill().accessibilityHidden(true) }
+                    .clipped()
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Image(systemName: "house.fill")
+                    .font(.title3)
+                    .padding(11)
+                    .background(.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 13))
+                    .accessibilityHidden(true)
+                Text(property.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                if !property["Street address"].isEmpty {
+                    Text(property["Street address"]).font(.subheadline)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background {
+            LinearGradient(colors: [Color(red: 0.06, green: 0.37, blue: 0.32),
+                                    Color(red: 0.12, green: 0.25, blue: 0.37)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var propertyThumbnail: UIImage? {
+        guard let photo = scoped.first(where: { $0.kind == .photo && $0.links["Parent"] == property.id }),
+              let path = photo.file,
+              let source = CGImageSourceCreateWithURL(store.media.appendingPathComponent(path) as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1200
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary).map { UIImage(cgImage: $0) }
+    }
+
+    private func add(_ kind: Kind) {
+        var item = Entry(kind: kind)
+        if kind != .property { item.links["Property"] = property.id }
+        if Kind.attachable.contains(kind) { item.links["Parent"] = property.id }
+        draft = item
+    }
+}
+
+private struct HomeRow: View {
+    let title: String
+    let icon: String
+    let color: Color
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(.primary)
+        } icon: {
+            Image(systemName: icon)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(color)
+                .frame(width: 34, height: 34)
+                .background(color.opacity(0.13), in: RoundedRectangle(cornerRadius: 10))
+        }
+        .padding(.vertical, 2)
     }
 }
 
@@ -191,19 +309,37 @@ struct SectionsView: View {
     let property: UUID
     let kinds: [Kind]
     let title: String
+    private let groups: [(String, [Kind])] = [
+        ("Home and equipment", [.room, .asset, .warranty, .purchase, .claim, .inventory]),
+        ("Maintenance and repairs", [.schedule, .maintenance, .reminder, .repair, .contractor, .safety]),
+        ("Costs and projects", [.expense, .improvement]),
+        ("Files and history", [.document, .photo, .note, .history])
+    ]
+
     var body: some View {
         List {
             if let item = store.entry(property) {
-                Section { NavigationLink("Property profile") { RecordDetail(id: property) } }
-                Section("Records") {
-                    ForEach(kinds) { kind in
-                        NavigationLink {
-                            RecordList(kind: kind, property: property)
-                        } label: {
-                            HStack {
-                                Text(kind.label)
-                                Spacer()
-                                Text(store.records.filter { $0.propertyID == property && $0.kind == kind }.count.formatted()).foregroundStyle(.secondary)
+                let counts = Dictionary(grouping: store.records.filter { $0.propertyID == property }, by: \.kind)
+                if kinds.contains(.asset) {
+                    Section { NavigationLink("Property profile") { RecordDetail(id: property) } }
+                }
+                ForEach(groups.indices, id: \.self) { index in
+                    let (label, entries) = groups[index]
+                    let available = entries.filter(kinds.contains)
+                    if !available.isEmpty {
+                        Section(available.count == kinds.count ? "Manage upkeep" : label) {
+                            ForEach(available) { kind in
+                                NavigationLink {
+                                    RecordList(kind: kind, property: property)
+                                } label: {
+                                    HStack {
+                                        HomeRow(title: kind.label, icon: kind.symbol, color: kind.color)
+                                        Spacer()
+                                        if let count = counts[kind]?.count {
+                                            Text(count.formatted()).font(.subheadline).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -217,6 +353,35 @@ struct SectionsView: View {
             }
         }
         .navigationTitle(title)
+    }
+}
+
+private extension Kind {
+    var symbol: String {
+        switch self {
+        case .room: return "door.left.hand.open"
+        case .asset, .inventory: return "shippingbox"
+        case .warranty, .claim: return "checkmark.shield"
+        case .schedule, .reminder: return "calendar"
+        case .maintenance, .repair: return "wrench"
+        case .contractor: return "person.crop.circle"
+        case .safety: return "shield"
+        case .expense, .purchase: return "creditcard"
+        case .improvement: return "hammer"
+        case .photo: return "photo"
+        case .document: return "doc"
+        case .history: return "clock"
+        default: return "list.bullet"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .schedule, .reminder, .maintenance, .repair: return .indigo
+        case .safety, .warranty, .claim: return .purple
+        case .expense, .purchase, .improvement: return .brown
+        default: return .accentColor
+        }
     }
 }
 
@@ -256,17 +421,48 @@ struct RecordLink: View {
         NavigationLink {
             RecordDetail(id: entry.id)
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(entry.title).font(.headline)
-                let property = showProperty && entry.kind != .property ? store.entry(entry.propertyID)?.title : nil
-                let calendar = Calendar.current
-                let date = entry.due
-                let status = entry.kind == .warranty ? entry.warrantyStatus()
-                    : entry.usageDue ? "Usage limit reached"
-                    : date.map { (calendar.startOfDay(for: $0) < calendar.startOfDay(for: Date()) ? "Overdue · " : "") + $0.formatted(date: .abbreviated, time: .omitted) }
-                let parts = [property, entry.category.isEmpty ? nil : entry.category, status].compactMap { $0 }
-                if !parts.isEmpty { Text(parts.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary) }
-            }.padding(.vertical, 4)
+            HStack(spacing: 12) {
+                Image(systemName: entry.kind.symbol)
+                    .foregroundStyle(entry.kind.color)
+                    .frame(width: 32, height: 32)
+                    .background(entry.kind.color.opacity(0.13), in: RoundedRectangle(cornerRadius: 9))
+                    .accessibilityHidden(true)
+                recordSummary
+            }
+            .padding(.vertical, 4)
         }
+    }
+
+    private var recordSummary: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(entry.title).font(.headline)
+            let property = showProperty && entry.kind != .property ? store.entry(entry.propertyID)?.title : nil
+            let category = entry.category.isEmpty ? nil : entry.category
+            let context = [property, category].compactMap { $0 }.joined(separator: " · ")
+            if !context.isEmpty { Text(context).font(.subheadline).foregroundStyle(.secondary) }
+            if let status = status {
+                Text(status.text)
+                    .font(.subheadline.weight(status.urgent ? .semibold : .regular))
+                    .foregroundStyle(status.urgent ? Color(uiColor: .systemRed) : Color(uiColor: .secondaryLabel))
+            }
+        }
+    }
+
+    private var status: (text: String, urgent: Bool)? {
+        if entry.kind == .warranty {
+            let text = entry.warrantyStatus()
+            return (text, text == "Expiring soon")
+        }
+        if entry.usageDue { return ("Usage limit reached", true) }
+        if entry.kind == .repair, !entry["Status"].isEmpty, entry.due == nil { return (entry["Status"], false) }
+        guard let date = entry.due else {
+            if let estimate = entry.replacementDate {
+                return ("Replacement estimate · " + estimate.formatted(date: .abbreviated, time: .omitted), false)
+            }
+            return nil
+        }
+        let overdue = date < Calendar.current.startOfDay(for: Date())
+        let label = date.formatted(date: .abbreviated, time: .omitted)
+        return (overdue ? "Overdue · " + label : label, overdue)
     }
 }
