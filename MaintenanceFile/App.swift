@@ -152,7 +152,7 @@ struct Dashboard: View {
                     if !property["Street address"].isEmpty { Text(property["Street address"]) }
                     MoneyText(value: Entry.spending(scoped).reduce(0) { $0 + $1.cost }, title: "Recorded spending")
                 }.foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                    .listRowInsets(EdgeInsets()).listRowBackground(Color.accentColor)
+                    .listRowInsets(EdgeInsets()).listRowBackground(Color(red: 0.071, green: 0.373, blue: 0.345))
             }
             Section("Quick add") {
                 Menu {

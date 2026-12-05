@@ -25,3 +25,4 @@ Before changing devices or reinstalling the app, prepare a full backup in **More
 - [Setup and verification](docs/SETUP.md)
 - [Architecture and data model](docs/ARCHITECTURE.md)
 - [Backup format and recovery](docs/BACKUP.md)
+- [App Store release and listing walkthrough](docs/APP-STORE.md)

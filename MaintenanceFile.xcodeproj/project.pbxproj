@@ -4,6 +4,16 @@
   classes = {};
   objectVersion = 56;
   objects = {
+    9A7DDD26BE4D4D23BE113751 /* PrivacyInfo.xcprivacy */ = {
+      isa = PBXFileReference;
+      lastKnownFileType = text.xml;
+      path = "PrivacyInfo.xcprivacy";
+      sourceTree = "<group>";
+    };
+    9A7DDD26BE4D4D23BE113752 /* PrivacyInfo.xcprivacy in Resources */ = {
+      isa = PBXBuildFile;
+      fileRef = 9A7DDD26BE4D4D23BE113751;
+    };
     4411227784337DBB3AE28994 /* App.swift */ = {
       isa = PBXFileReference;
       lastKnownFileType = sourcecode.swift;
@@ -80,7 +90,7 @@
     };
     13DC383B5E32270AF16099DF /* app group */ = {
       isa = PBXGroup;
-      children = (4411227784337DBB3AE28994, 90724368EA512DAECDE32256, A52624889186F9954C074D0C, 379A91C9C9FD26452C53FF84, 5CFB766C99F5DAF13C4ABAD0, 0991948DBEFEC33CC776D59D, 2DF6B14F683CC7FF03E750C7, 28AAD1477D5182D66D4B03B3, C273D80EFE6EE97BE724DF70,);
+      children = (4411227784337DBB3AE28994, 90724368EA512DAECDE32256, A52624889186F9954C074D0C, 379A91C9C9FD26452C53FF84, 5CFB766C99F5DAF13C4ABAD0, 0991948DBEFEC33CC776D59D, 2DF6B14F683CC7FF03E750C7, 28AAD1477D5182D66D4B03B3, C273D80EFE6EE97BE724DF70, 9A7DDD26BE4D4D23BE113751,);
       sourceTree = "<group>";
       path = "MaintenanceFile";
     };
@@ -146,12 +156,12 @@
     64576546DFB0A737B56741C0 /* app Debug */ = {
       isa = XCBuildConfiguration;
       name = "Debug";
-      buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor"; CODE_SIGN_STYLE = "Automatic"; CURRENT_PROJECT_VERSION = "1"; MARKETING_VERSION = "1.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.louisanderson.MaintenanceFile"; PRODUCT_NAME = "MaintenanceFile"; TARGETED_DEVICE_FAMILY = "1,2"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_NSCameraUsageDescription = "Photograph property records, appliance labels, damage, and receipts."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIRequiresFullScreen = "YES"; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; };
+      buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor"; CODE_SIGN_STYLE = "Automatic"; CURRENT_PROJECT_VERSION = "1"; MARKETING_VERSION = "1.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.louisanderson.MaintenanceFile"; PRODUCT_NAME = "MaintenanceFile"; TARGETED_DEVICE_FAMILY = "1,2"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_NSCameraUsageDescription = "Photograph property records, appliance labels, damage, and receipts."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "MaintenanceFile"; INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = "NO"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; };
     };
     B8C42C19810BD90DB03FBF18 /* app Release */ = {
       isa = XCBuildConfiguration;
       name = "Release";
-      buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor"; CODE_SIGN_STYLE = "Automatic"; CURRENT_PROJECT_VERSION = "1"; MARKETING_VERSION = "1.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.louisanderson.MaintenanceFile"; PRODUCT_NAME = "MaintenanceFile"; TARGETED_DEVICE_FAMILY = "1,2"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_NSCameraUsageDescription = "Photograph property records, appliance labels, damage, and receipts."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIRequiresFullScreen = "YES"; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; };
+      buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "AccentColor"; CODE_SIGN_STYLE = "Automatic"; CURRENT_PROJECT_VERSION = "1"; MARKETING_VERSION = "1.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.louisanderson.MaintenanceFile"; PRODUCT_NAME = "MaintenanceFile"; TARGETED_DEVICE_FAMILY = "1,2"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_NSCameraUsageDescription = "Photograph property records, appliance labels, damage, and receipts."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "MaintenanceFile"; INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = "NO"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; };
     };
     0E13D5B4AB66EAE067648B8A /* app configs */ = {
       isa = XCConfigurationList;
@@ -226,7 +236,7 @@
     39F6BB0BF9908DE3411BF295 /* app resources */ = {
       isa = PBXResourcesBuildPhase;
       buildActionMask = 2147483647;
-      files = (EBAAC2BCA023110D976A4EBE, C23977984576C85D0C53F17E,);
+      files = (EBAAC2BCA023110D976A4EBE, C23977984576C85D0C53F17E, 9A7DDD26BE4D4D23BE113752,);
       runOnlyForDeploymentPostprocessing = 0;
     };
     8AED232434C394CB6A9FCC27 /* build DomainTests.swift */ = {

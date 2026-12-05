@@ -250,6 +250,24 @@ struct SettingsView: View {
                 }
                 Text("Scheduled items stay visible here when system notifications are off.").foregroundStyle(.secondary)
             }
+            Section("Privacy") {
+                NavigationLink("Privacy and data storage") {
+                    List {
+                        Section("On this device") {
+                            Text("MaintenanceFile keeps property records, photos, documents, and settings in the app’s storage. No account is required, and the app has no tracking, advertising, or analytics services.")
+                            Text("Your iOS backup settings may include app data. MaintenanceFile does not sync records across devices.")
+                        }
+                        Section("Permissions") {
+                            Text("The camera is optional. The photo and file pickers give the app access to items you select. Notification permission is used for reminders on this device.")
+                        }
+                        Section("Exports and removal") {
+                            Text("You choose where to save or share an export. Backup ZIPs may contain private documents and are readable by anyone with the file.")
+                            Text("Deleting a property removes its records from the app. Original files can remain in app storage until the app is deleted. Deleting the app removes local app data. Copies you exported must be managed separately.")
+                        }
+                    }
+                    .navigationTitle("Privacy")
+                }
+            }
             Section("Backup") {
                 LabeledContent("Media used", value: ByteCountFormatter.string(fromByteCount: store.storageBytes, countStyle: .file))
                 if lastBackup > 0 {
